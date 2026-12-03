@@ -1,5 +1,6 @@
 import os
 import requests
+import re
 
 from flask import (
     Flask,
@@ -634,6 +635,190 @@ def health():
         "database": "connected",
         "product_count": Product.query.count(),
     })
+
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.get_json(silent=True) or {}
+    user_message = data.get("message", "").strip()
+
+    if not user_message:
+        return jsonify({"reply": "Please enter a message."}), 400
+
+    try:
+        # Extract useful search words from customer message
+        stop_words = {
+            "the", "is", "are", "a", "an", "and", "or", "for",
+            "me", "my", "i", "you", "your", "please", "show",
+            "find", "suggest", "recommend", "want", "need",
+            "have", "what", "which", "can", "could", "would",
+            "do", "does", "with", "under", "below", "above",
+            "less", "than", "within", "upto", "up", "to",
+            "in", "on", "of", "at", "best", "good"
+        }
+
+        words = re.findall(r"[a-zA-Z0-9]+", user_message.lower())
+        keywords = [
+            word for word in words
+            if word not in stop_words and len(word) > 1
+        ]
+
+        # Extract customer's budget
+        budget_match = re.search(
+            r"(?:under|below|less than|within|upto|up to|maximum|max)"
+            r"\s*(?:₹|rs\.?|inr)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)",
+            user_message.lower()
+        )
+
+        products_query = Product.query.filter(Product.stock > 0)
+
+        # Search actual products in ShopSmart database
+        if keywords:
+            search_conditions = []
+
+            for word in keywords:
+                pattern = f"%{word}%"
+
+                search_conditions.extend([
+                    Product.name.ilike(pattern),
+                    Product.category.ilike(pattern),
+                    Product.brand.ilike(pattern),
+                    Product.description.ilike(pattern)
+                ])
+
+            products_query = products_query.filter(
+                db.or_(*search_conditions)
+            )
+
+        if budget_match:
+            budget = float(budget_match.group(1).replace(",", ""))
+            products_query = products_query.filter(
+                Product.price <= budget
+            )
+
+        matched_products = (
+            products_query
+            .order_by(Product.rating.desc())
+            .limit(8)
+            .all()
+        )
+
+        # Prepare real product information for AI
+        product_context = ""
+
+        if matched_products:
+            product_context = "\n".join([
+                (
+                    f"Product: {p.name}\n"
+                    f"Brand: {p.brand}\n"
+                    f"Category: {p.category}\n"
+                    f"Price: ₹{p.price}\n"
+                    f"Rating: {p.rating}/5\n"
+                    f"Available Stock: {p.stock}\n"
+                    f"Description: {p.description}\n"
+                )
+                for p in matched_products
+            ])
+        elif keywords:
+            product_context = (
+                "No matching in-stock products were found "
+                "in the ShopSmart catalogue."
+            )
+        else:
+            product_context = (
+                "No specific product search was detected. "
+                "Answer general greetings and shopping questions normally."
+            )
+
+        system_prompt = f"""
+You are ShopSmart's official AI shopping assistant.
+
+You help customers explore products from the ShopSmart store.
+
+IMPORTANT RULES:
+
+1. Use the provided ShopSmart catalogue as your product information source.
+2. Never invent product names, brands, prices, ratings or stock.
+3. Recommend only products present in the provided catalogue.
+4. Recommend only products with available stock.
+5. Respect the customer's requested budget.
+6. If no matching products are found, clearly say so.
+7. Do not suggest products from outside brands or websites.
+8. If the customer asks a general question, answer politely.
+9. Use simple, friendly English.
+10. Keep responses short and easy to understand.
+11. Use numbered lists for multiple product suggestions.
+12. Display actual prices using the ₹ symbol.
+13. NEVER write product names, product descriptions, prices or ratings in your reply.
+14. NEVER create numbered product lists.
+15. Product details are shown separately in the website's product cards.
+16. When products are available, reply with ONLY:
+    "Here are some products matching your request:"
+17. Do not repeat product information in your reply.
+
+PRODUCTS FROM SHOPSMART DATABASE:
+
+{product_context}
+
+Only use the catalogue information above when discussing
+specific ShopSmart products.
+"""
+
+        # Send product information and customer message to Ollama
+        response = requests.post(
+            "http://localhost:11434/api/chat",
+            json={
+                "model": "qwen2.5:1.5b",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": system_prompt
+                    },
+                    {
+                        "role": "user",
+                        "content": user_message
+                    }
+                ],
+                "stream": False
+            },
+            timeout=120
+        )
+
+        response.raise_for_status()
+
+        reply = response.json()["message"]["content"]
+
+        return jsonify({
+    "reply": reply,
+    "products": [
+        {
+            "id": p.id,
+            "name": p.name,
+            "brand": p.brand,
+            "price": p.price,
+            "rating": p.rating,
+            "image": p.image_url,
+            "stock": p.stock,
+            "url": url_for(
+                "product_detail",
+                product_id=p.id
+            )
+        }
+        for p in matched_products
+    ]
+})
+
+    except requests.exceptions.RequestException:
+        return jsonify({
+            "reply": "Sorry! ShopSmart AI is temporarily unavailable."
+        }), 503
+
+    except Exception:
+        app.logger.exception("Chatbot error")
+
+        return jsonify({
+            "reply": "Sorry! Something went wrong. Please try again."
+        }), 500
 
 
 if __name__ == "__main__":

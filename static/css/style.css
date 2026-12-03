@@ -26,3 +26,217 @@
     font-weight: 600;
     line-height: 1.4;
 }
+/* =================================
+   SHOPSMART AI CHATBOT - FINAL CSS
+================================= */
+
+#chatbot-container {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 99999;
+    font-family: "DM Sans", sans-serif;
+}
+
+/* Floating button */
+
+#chatbot-toggle {
+    background: var(--deep);
+    color: white;
+    border: none;
+    padding: 14px 22px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 5px 20px #0002;
+}
+
+/* Chat window */
+
+#chatbot-window {
+    width: 360px;
+    height: 480px;
+    max-height: calc(100dvh - 100px);
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px #0002;
+    overflow: hidden;
+    margin-bottom: 12px;
+
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+
+#chatbot-header {
+    flex: 0 0 auto;
+    background: var(--deep);
+    color: white;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#chatbot-header small {
+    display: block;
+    color: #d9e2d5;
+    margin-top: 4px;
+}
+
+#chatbot-close {
+    background: transparent;
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+/* Message area */
+
+#chatbot-messages {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 15px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #f8f8f5;
+
+    overscroll-behavior-y: contain;
+    overflow-wrap: anywhere;
+}
+
+/* Chat bubbles */
+
+.bot-message,
+.user-message {
+    padding: 11px 14px;
+    border-radius: 13px;
+    margin-bottom: 12px;
+    max-width: 85%;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.bot-message {
+    background: #e9eee3;
+    color: #263b2d;
+    text-indent: 0;
+}
+
+.user-message {
+    background: var(--deep);
+    color: white;
+    margin-left: auto;
+}
+
+/* Input area */
+
+#chatbot-form {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    gap: 9px;
+    border-top: 1px solid #e8e7df;
+    background: white;
+}
+
+#chatbot-input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #ddd;
+    border-radius: 25px;
+    outline: none;
+    font-size: 13px;
+}
+
+#chatbot-input:focus {
+    border-color: #829c55;
+}
+
+#chatbot-form button {
+    flex: 0 0 42px;
+    height: 42px;
+    background: var(--deep);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 17px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 480px) {
+
+    #chatbot-container {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    #chatbot-window {
+        width: calc(100vw - 24px);
+        height: min(480px, calc(100dvh - 85px));
+    }
+}
+/* Chatbot Product Cards */
+.chat-product-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.chat-product-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chat-product-card img {
+    width: 100%;
+    height: 130px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.chat-product-card h4 {
+    margin: 4px 0;
+    font-size: 14px;
+    color: #222;
+}
+
+.chat-product-card p {
+    margin: 2px 0;
+    font-size: 13px;
+    color: #555;
+}
+
+.chat-product-link {
+    display: block;
+    text-align: center;
+    background: #2563eb;
+    color: white;
+    padding: 9px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.chat-product-link:hover {
+    background: #1d4ed8;
+}
