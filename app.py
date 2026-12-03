@@ -764,11 +764,20 @@ Only use the catalogue information above when discussing
 specific ShopSmart products.
 """
 
-        # Send product information and customer message to Ollama
+        # Send product information and customer message to Groq
+        groq_api_key = os.environ.get("GROQ_API_KEY")
+
+        if not groq_api_key:
+            raise Exception("Groq API key is not configured.")
+
         response = requests.post(
-            "http://localhost:11434/api/chat",
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {groq_api_key}",
+                "Content-Type": "application/json"
+            },
             json={
-                "model": "qwen2.5:1.5b",
+                "model": "openai/gpt-oss-20b",
                 "messages": [
                     {
                         "role": "system",
@@ -779,14 +788,15 @@ specific ShopSmart products.
                         "content": user_message
                     }
                 ],
-                "stream": False
+                "temperature": 0.5,
+                "max_tokens": 500
             },
-            timeout=120
+            timeout=60
         )
 
         response.raise_for_status()
-
-        reply = response.json()["message"]["content"]
+        
+        reply = response.json()["choices"][0]["message"]["content"]
 
         return jsonify({
     "reply": reply,
